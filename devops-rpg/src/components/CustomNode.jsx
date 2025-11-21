@@ -3,11 +3,12 @@ import { Handle, Position } from 'reactflow';
 import { CheckCircle2, Lock, Shield, Trophy, Target } from 'lucide-react';
 
 const CustomNode = ({ data }) => {
-  const { label, category, status, isPath } = data;
+  const { label, category, status, isPath, topicProgress } = data;
   
   // Status: 'locked', 'unlocked', 'completed'
   // Category: 'foundation', 'skill', 'certification', 'role'
   // isPath: boolean (part of the current pathfinder route)
+  // topicProgress: { completed: number, total: number } or null
 
   const getIcon = () => {
     switch (category) {
@@ -42,6 +43,19 @@ const CustomNode = ({ data }) => {
         </div>
         <div className="font-bold text-sm">{label}</div>
         <div className="text-[10px] uppercase tracking-wider opacity-80">{category}</div>
+        {topicProgress && topicProgress.total > 0 && status !== 'completed' && (
+          <div className="mt-1 w-full">
+            <div className="text-[9px] text-gray-400 mb-1">
+              {topicProgress.completed}/{topicProgress.total} topics
+            </div>
+            <div className="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden border border-gray-700">
+              <div
+                className="bg-gradient-to-r from-blue-500 to-blue-400 h-full transition-all duration-300"
+                style={{ width: `${(topicProgress.completed / topicProgress.total) * 100}%` }}
+              ></div>
+            </div>
+          </div>
+        )}
       </div>
 
       <Handle type="source" position={Position.Bottom} className="!bg-gray-400 !w-3 !h-3" />

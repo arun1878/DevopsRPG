@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import SkillTree from './components/SkillTree';
+import TopicPanel from './components/TopicPanel';
 import { skillTreeEdges, skillTreeNodes } from './data/skills';
 import { Swords, Map, BookOpen, RotateCcw } from 'lucide-react';
 
@@ -7,6 +8,18 @@ function App() {
   const [completedSkills, setCompletedSkills] = useState(['cs-basics', 'linux']);
   const [targetNode, setTargetNode] = useState(null);
   const [path, setPath] = useState([]);
+  const [selectedSkill, setSelectedSkill] = useState(null);
+  const [completedTopics, setCompletedTopics] = useState({});
+
+  // Check if all topics for a skill are completed
+  const areAllTopicsCompleted = (nodeId) => {
+    const skill = skillTreeNodes.find(n => n.id === nodeId);
+    const topics = skill?.data?.topics || [];
+    if (topics.length === 0) return true; // Skills without topics are auto-completable
+    
+    const skillTopics = topics.map((_, index) => `${nodeId}-topic-${index}`);
+    return skillTopics.every(topicId => completedTopics[topicId]);
+  };
 
   const toggleSkill = (nodeId) => {
     // Check if unlocked
@@ -14,16 +27,55 @@ function App() {
     const isUnlocked = parents.length === 0 || parents.every(p => completedSkills.includes(p));
 
     if (!isUnlocked && !completedSkills.includes(nodeId)) {
-        // Just shake or notify? For now, nothing, or maybe a toast if I added one.
-        // We can just rely on visual cues (locked icon/grayed out).
         return;
     }
 
+    // If skill has topics, open the topic panel instead of toggling directly
+    const skill = skillTreeNodes.find(n => n.id === nodeId);
+    if (skill?.data?.topics && skill.data.topics.length > 0) {
+      setSelectedSkill(skill);
+      return;
+    }
+
+    // For skills without topics, toggle directly
     if (completedSkills.includes(nodeId)) {
       setCompletedSkills(prev => prev.filter(id => id !== nodeId));
     } else {
       setCompletedSkills(prev => [...prev, nodeId]);
     }
+  };
+
+  const toggleTopic = (topicId) => {
+    setCompletedTopics(prev => {
+      const newTopics = { ...prev };
+      if (newTopics[topicId]) {
+        delete newTopics[topicId];
+      } else {
+        newTopics[topicId] = true;
+      }
+      
+      // Check if all topics for the selected skill are now completed
+      if (selectedSkill) {
+        const allCompleted = areAllTopicsCompleted(selectedSkill.id);
+        const isCurrentlyCompleted = completedSkills.includes(selectedSkill.id);
+        
+        if (allCompleted && !isCurrentlyCompleted) {
+          setCompletedSkills(prev => [...prev, selectedSkill.id]);
+        } else if (!allCompleted && isCurrentlyCompleted) {
+          setCompletedSkills(prev => prev.filter(id => id !== selectedSkill.id));
+        }
+      }
+      
+      return newTopics;
+    });
+  };
+
+  const getCompletedTopicsForSkill = (skillId) => {
+    const skill = skillTreeNodes.find(n => n.id === skillId);
+    const topics = skill?.data?.topics || [];
+    return topics
+      .map((_, index) => `${skillId}-topic-${index}`)
+      .filter(topicId => completedTopics[topicId]);
   };
 
   const calculatePath = (targetId) => {
@@ -56,6 +108,7 @@ function App() {
           setCompletedSkills(['cs-basics', 'linux']);
           setPath([]);
           setTargetNode(null);
+          setCompletedTopics({});
       }
   };
   
@@ -134,7 +187,18 @@ function App() {
             completedSkills={completedSkills} 
             path={path}
             onNodeClick={handleNodeClick}
+            completedTopics={completedTopics}
         />
+        
+        {/* Topic Panel Modal */}
+        {selectedSkill && (
+          <TopicPanel
+            skill={selectedSkill}
+            completedTopics={getCompletedTopicsForSkill(selectedSkill.id)}
+            onToggleTopic={toggleTopic}
+            onClose={() => setSelectedSkill(null)}
+          />
+        )}
         
         {/* HUD Overlay */}
         {targetNode && (

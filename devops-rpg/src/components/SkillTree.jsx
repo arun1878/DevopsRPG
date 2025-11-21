@@ -66,10 +66,26 @@ const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(
   skillTreeEdges
 );
 
-const SkillTree = ({ completedSkills, onNodeClick, path }) => {
+const SkillTree = ({ completedSkills, onNodeClick, path, completedTopics }) => {
     
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState(layoutedEdges);
+
+  // Calculate topic progress for a node
+  const getTopicProgress = (node) => {
+    const topics = node.data?.topics || [];
+    if (topics.length === 0) return null;
+    
+    const completedCount = topics
+      .map((_, index) => `${node.id}-topic-${index}`)
+      .filter(topicId => completedTopics?.[topicId])
+      .length;
+    
+    return {
+      completed: completedCount,
+      total: topics.length
+    };
+  };
 
   // Update nodes when completedSkills or path changes
   useEffect(() => {
@@ -85,6 +101,7 @@ const SkillTree = ({ completedSkills, onNodeClick, path }) => {
             
             const isUnlocked = parents.length === 0 || parents.every(p => completedSkills.includes(p));
             const isPath = path && path.includes(node.id);
+            const topicProgress = getTopicProgress(node);
 
             let status = 'locked';
             if (isCompleted) status = 'completed';
@@ -93,7 +110,7 @@ const SkillTree = ({ completedSkills, onNodeClick, path }) => {
             return {
             ...node,
             type: 'default', // Using a single custom node type for simplicity
-            data: { ...node.data, status, isPath }
+            data: { ...node.data, status, isPath, topicProgress }
             };
         });
     });
@@ -116,7 +133,7 @@ const SkillTree = ({ completedSkills, onNodeClick, path }) => {
         })
     );
 
-  }, [completedSkills, path, setNodes, setEdges]);
+  }, [completedSkills, path, completedTopics, setNodes, setEdges]);
 
   return (
     <div className="h-full w-full bg-rpg-dark">
