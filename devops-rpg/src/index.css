@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-rpg-dark text-rpg-text;
+  font-family: 'Inter', sans-serif;
+}
